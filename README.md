@@ -1,64 +1,53 @@
-# Terraform Provider Scaffolding (Terraform Plugin Framework)
+# Terraform Provider for Tado
 
-_This template repository is built on the [Terraform Plugin Framework](https://github.com/hashicorp/terraform-plugin-framework). The template repository built on the [Terraform Plugin SDK](https://github.com/hashicorp/terraform-plugin-sdk) can be found at [terraform-provider-scaffolding](https://github.com/hashicorp/terraform-provider-scaffolding). See [Which SDK Should I Use?](https://www.terraform.io/docs/plugin/which-sdk.html) in the Terraform documentation for additional information._
+Use the Tado provider to look up homes and zones, manage heating schedules,
+and control geofencing.
 
-This repository is a _template_ for a [Terraform](https://www.terraform.io) provider. It is intended as a starting point for creating Terraform providers, containing:
+## Look up your home
 
-- A resource and a data source (`internal/provider/`),
-- Examples (`examples/`) and generated documentation (`docs/`),
-- Miscellaneous meta files.
+Save this example as `main.tf` in an empty directory. Replace `My Home` with
+the name of your home in the Tado app.
 
-These files contain boilerplate code that you will need to edit to create your own Terraform provider. Tutorials for creating Terraform providers can be found on the [HashiCorp Learn](https://learn.hashicorp.com/collections/terraform/providers) platform. _Terraform Plugin Framework specific guides are titled accordingly._
+```terraform
+terraform {
+  required_providers {
+    tado = {
+      source  = "gonzolino/tado"
+      version = "~> 1.1"
+    }
+  }
+}
 
-Please see the [GitHub template repository documentation](https://help.github.com/en/github/creating-cloning-and-archiving-repositories/creating-a-repository-from-a-template) for how to create a new repository from this template on GitHub.
+provider "tado" {}
 
-Once you've written your provider, you'll want to [publish it on the Terraform Registry](https://www.terraform.io/docs/registry/providers/publishing.html) so that others can use it.
-
-## Requirements
-
-- [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.19
-
-## Building The Provider
-
-1. Clone the repository
-1. Enter the repository directory
-1. Build the provider using the Go `install` command:
-
-```shell
-go install
+data "tado_home" "my_home" {
+  name = "My Home"
+}
 ```
 
-## Adding Dependencies
+Run `terraform init` to install the provider, then `terraform plan` to look up
+the home. This example reads your home details without changing any settings.
 
-This provider uses [Go modules](https://github.com/golang/go/wiki/Modules).
-Please see the Go documentation for the most up to date information about using Go modules.
+If the provider cannot find a saved token, it opens a browser for you to
+sign in to Tado. The default token path is `~/.tado_token.json`. To use
+another location, set `TADO_TOKEN_PATH` or specify `token_path` in the
+[provider configuration](docs/index.md). The provider setting takes
+precedence over the environment variable. Keep the token file private.
 
-To add a new dependency `github.com/author/dependency` to your Terraform provider:
+## Data sources and resources
 
-```shell
-go get github.com/author/dependency
-go mod tidy
-```
+- [`tado_home`](docs/data-sources/home.md) looks up a home by name.
+- [`tado_zone`](docs/data-sources/zone.md) looks up a zone within a home.
+- [`tado_heating_schedule`](docs/resources/heating_schedule.md) manages a zone's heating timetable.
+- [`tado_geofencing`](docs/resources/geofencing.md) sets a home's presence mode to `auto`, `home`, or `away`.
 
-Then commit the changes to `go.mod` and `go.sum`.
+## Development
 
-## Using the provider
+Use the Go version specified in [go.mod](go.mod). From the repository root,
+run `go build .` to build the provider and `make test` to run the unit tests.
 
-Fill this in for each provider
+After changing the schema or [examples](examples/), run `make generate`
+with Terraform installed to format the examples and regenerate the docs.
 
-## Developing the Provider
-
-If you wish to work on the provider, you'll first need [Go](http://www.golang.org) installed on your machine (see [Requirements](#requirements) above).
-
-To compile the provider, run `go install`. This will build the provider and put the provider binary in the `$GOPATH/bin` directory.
-
-To generate or update documentation, run `go generate`.
-
-In order to run the full suite of Acceptance tests, run `make testacc`.
-
-_Note:_ Acceptance tests create real resources, and often cost money to run.
-
-```shell
-make testacc
-```
+Run `make testacc` only against a Tado home you can use for testing.
+Acceptance tests can change real settings.

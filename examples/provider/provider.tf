@@ -1,4 +1,1 @@
-provider "tado" {
-  username = "tado-username"
-  password = "supersecret"
-}
+provider "tado" {}
